@@ -42,7 +42,10 @@ writes `board.json`, `data.js`, copies `dashboard/` and `screenshots/` to the ou
 directory, and writes `dossier.json`. Open `out/dashboard/index.html` in a browser:
 the board is sortable, filterable and searchable, every row opens a detail view with
 its model breakdown and farm plan, and a Live token tab shows the protocols that
-already trade.
+already trade. The Export CSV button downloads the board exactly as shown —
+same rows, same order, same filters — as a CSV file built in the browser, so
+the ranking can go straight into a spreadsheet. The Live token tab exports
+that tab instead, with market caps rather than implied values.
 
 ## Layout
 

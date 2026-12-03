@@ -180,6 +180,48 @@
     });
   }
 
+  // Export the board the page is showing, so a reader can take the ranking
+  // into a spreadsheet without retyping it. The file is built in the
+  // browser from the same rows the table renders, in the same order, with
+  // the same filters applied; nothing leaves the page. Fields are quoted
+  // whenever they hold a comma, a quote or a line break, and a quote inside
+  // a field is doubled, so a protocol name can never shift a column.
+  function csvCell(v) {
+    if (v === null || v === undefined) return '';
+    var s = String(v);
+    if (/[",\n\r]/.test(s)) return '"' + s.replace(/"/g, '""') + '"';
+    return s;
+  }
+  function csvLine(values) {
+    return values.map(csvCell).join(',');
+  }
+  function boardCsv() {
+    if (state.tab === 'live') {
+      var lines = [csvLine(['status', 'protocol', 'category', 'chains', 'tvl_usd', 'change_7d', 'mcap_usd'])];
+      DATA.live.forEach(function (r) {
+        lines.push(csvLine(['live', r.name, r.category || '', (r.chains || []).join('; '), r.tvl_usd, r.change_7d, r.mcap_usd]));
+      });
+      return lines.join('\r\n') + '\r\n';
+    }
+    var head = csvLine(['rank', 'protocol', 'category', 'chains', 'tvl_usd', 'change_7d', 'age_days', 'implied_value_usd', 'token_status']);
+    var out = [head];
+    sortedRows(rows()).forEach(function (r) {
+      out.push(csvLine([r.rank, r.name, r.category || '', (r.chains || []).join('; '), r.tvl_usd, r.change_7d, r.age_days, r.implied_value_usd, 'no token']));
+    });
+    return out.join('\r\n') + '\r\n';
+  }
+  function downloadCsv() {
+    var blob = new Blob([boardCsv()], { type: 'text/csv;charset=utf-8' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = state.tab === 'live' ? 'token-radar-live.csv' : 'token-radar-board.csv';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    window.setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+  }
+
   function header() {
     return el('header', { class: 'top' },
       el('div', { class: 'brand' }, el('span', { class: 'mark' }), el('span', { class: 'brand-name', text: 'Token Radar' })),
@@ -223,6 +265,7 @@
       el('div', { class: 'field' }, el('label', { for: 'q', text: 'Search' }), search),
       el('div', { class: 'field' }, el('label', { for: 'category', text: 'Category' }), select),
       el('div', { class: 'field' }, el('span', { class: 'sub', text: 'Token status' }), el('div', { class: 'tabs' }, pre, live)),
+      el('div', { class: 'field' }, el('span', { class: 'sub', text: 'Take it with you' }), el('button', { class: 'button', type: 'button', text: 'Export CSV', 'aria-label': 'Download the shown board as a CSV file', onclick: downloadCsv })),
       el('span', { class: 'count', text: state.tab === 'pre-token' ? rows().length + ' rows shown' : DATA.live.length + ' live-token protocols' })
     );
   }
